@@ -1,11 +1,12 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import ProtectedRoute from './routes/TtaProtectedRoute';
 
 // --- LAYOUTS ---
-import LayoutSelector from './layouts/LayoutSelector';
+import AdminLayout from './layouts/AdminLayout'; // Đường dẫn mới
 import ClientLayout from './layouts/ClientLayout'; // Layout mới
+import LayoutSelector from './layouts/LayoutSelector';
 
 // --- PAGES: AUTH ---
 import NnhLoginPage from './pages/auth/nnh_login_page';
@@ -17,8 +18,9 @@ import NvtClientLichSuDonHang from './pages/client/NvtDonHang/NvtClientLichSuDon
 import NvtClientChiTietDonHang from './pages/client/NvtDonHang/NvtClientChiTietDonHang';
 import NvtClientTrangCaNhan from './pages/client/NvtTrangCaNhan/NvtClientTrangCaNhan';
 import NvtClientGioHang from './pages/client/NvtGioHang/NvtClientGioHang';
-import NvkClientTuVan from './pages/client/nvk_tuvan/nvk_client_tuvan';
-import NvkClientThue from './pages/client/nvk_thue/nvk_client_thue';
+import NvtClientVoucher from './pages/client/NvtVoucher/NvtClientVoucher';
+import NvkClientThue from './pages/client/NVK_Client_Thue/nvk_client_thue';
+import NvkClientTuVan from './pages/client/NVK_Client_TuVan/nvk_client_tuvan';
 
 // --- PAGES: ADMIN ---
 import NnhDashboard from './pages/admin/dashboard/nnh_dashboard';
@@ -60,6 +62,39 @@ import NnhDanhGiaList from './pages/admin/nnh_danhgia/nnh_danhgia_list';
 import NnhVoucherList from './pages/admin/nnh_voucher/nnh_voucher_list';
 import NnhVoucherThem from './pages/admin/nnh_voucher/nnh_voucher_them';
 
+import NnhThueSanPhamList from './pages/admin/nnh_thue_sanpham/nnh_thue_sanpham_list';
+import NnhThueSanPhamThem from './pages/admin/nnh_thue_sanpham/nnh_thue_sanpham_them';
+import NnhThueSanPhamSua from './pages/admin/nnh_thue_sanpham/nnh_thue_sanpham_sua';
+import NnhThueDonHangList from './pages/admin/nnh_thue_donhang/nnh_thue_donhang_list';
+import NnhThueDonHangThem from './pages/admin/nnh_thue_donhang/nnh_thue_donhang_them';
+import NnhThueDonHangSua from './pages/admin/nnh_thue_donhang/nnh_thue_donhang_sua';
+import NnhThueChiTietList from './pages/admin/nnh_thue_chitiet/nnh_thue_chitiet_list';
+import NnhThueChiTietThem from './pages/admin/nnh_thue_chitiet/nnh_thue_chitiet_them';
+import NnhThueChiTietSua from './pages/admin/nnh_thue_chitiet/nnh_thue_chitiet_sua';
+import NnhThueLichSuList from './pages/admin/nnh_thue_lichsu/nnh_thue_lichsu_list';
+import NnhThueLichSuThem from './pages/admin/nnh_thue_lichsu/nnh_thue_lichsu_them';
+import NnhThueLichSuSua from './pages/admin/nnh_thue_lichsu/nnh_thue_lichsu_sua';
+
+import NnhDichVuTuVanList from './pages/admin/nnh_dichvu_tuvan/nnh_dichvu_tuvan_list';
+import NnhDichVuTuVanThem from './pages/admin/nnh_dichvu_tuvan/nnh_dichvu_tuvan_them';
+import NnhDichVuTuVanSua from './pages/admin/nnh_dichvu_tuvan/nnh_dichvu_tuvan_sua';
+import NnhLichTuVanList from './pages/admin/nnh_lich_tuvan/nnh_lich_tuvan_list';
+import NnhLichTuVanThem from './pages/admin/nnh_lich_tuvan/nnh_lich_tuvan_them';
+import NnhLichTuVanSua from './pages/admin/nnh_lich_tuvan/nnh_lich_tuvan_sua';
+import NnhLichNhanVienList from './pages/admin/nnh_lich_tuvan_nhanvien/nnh_lich_tuvan_nhanvien_list';
+import NnhLichNhanVienThem from './pages/admin/nnh_lich_tuvan_nhanvien/nnh_lich_tuvan_nhanvien_them';
+import NnhLichNhanVienSua from './pages/admin/nnh_lich_tuvan_nhanvien/nnh_lich_tuvan_nhanvien_sua';
+import NnhSanPhamHinhAnhList from './pages/admin/nnh_sanpham_hinhanh/nnh_sanpham_hinhanh_list';
+import NnhSanPhamHinhAnhThem from './pages/admin/nnh_sanpham_hinhanh/nnh_sanpham_hinhanh_them';
+import NnhSanPhamHinhAnhSua from './pages/admin/nnh_sanpham_hinhanh/nnh_sanpham_hinhanh_sua';
+import NnhUserVoucherList from './pages/admin/nnh_user_voucher/nnh_user_voucher_list';
+import NnhUserVoucherThem from './pages/admin/nnh_user_voucher/nnh_user_voucher_them';
+import NnhUserVoucherSua from './pages/admin/nnh_user_voucher/nnh_user_voucher_sua';
+import NnhGioHangTamList from './pages/admin/nnh_giohang_tam/nnh_giohang_tam_list';
+import NnhGioHangTamThem from './pages/admin/nnh_giohang_tam/nnh_giohang_tam_them';
+import NnhGioHangTamSua from './pages/admin/nnh_giohang_tam/nnh_giohang_tam_sua';
+
+// --- PAGES: STAFF (Nhanvien) ---
 import NvkThueSanPhamList from './pages/Nhanvien/nvk_thue_sanpham/nvk_thue_sanpham_list';
 import NvkThueSanPhamThem from './pages/Nhanvien/nvk_thue_sanpham/nvk_thue_sanpham_them';
 import NvkThueSanPhamSua from './pages/Nhanvien/nvk_thue_sanpham/nvk_thue_sanpham_sua';
@@ -72,25 +107,25 @@ import NvkThueChiTietSua from './pages/Nhanvien/nvk_thue_chitiet/nvk_thue_chitie
 import NvkThueLichSuList from './pages/Nhanvien/nvk_thue_lichsu/nvk_thue_lichsu_list';
 import NvkThueLichSuThem from './pages/Nhanvien/nvk_thue_lichsu/nvk_thue_lichsu_them';
 import NvkThueLichSuSua from './pages/Nhanvien/nvk_thue_lichsu/nvk_thue_lichsu_sua';
-
 import NvkDichVuTuVanList from './pages/Nhanvien/nvk_dichvu_tuvan/nvk_dichvu_tuvan_list';
 import NvkDichVuTuVanThem from './pages/Nhanvien/nvk_dichvu_tuvan/nvk_dichvu_tuvan_them';
 import NvkDichVuTuVanSua from './pages/Nhanvien/nvk_dichvu_tuvan/nvk_dichvu_tuvan_sua';
 import NvkLichTuVanList from './pages/Nhanvien/nvk_lich_tuvan/nvk_lich_tuvan_list';
 import NvkLichTuVanThem from './pages/Nhanvien/nvk_lich_tuvan/nvk_lich_tuvan_them';
 import NvkLichTuVanSua from './pages/Nhanvien/nvk_lich_tuvan/nvk_lich_tuvan_sua';
-import NvkLichNhanVienList from './pages/Nhanvien/nvk_lich_tuvan_nhanvien/nvk_lich_tuvan_nhanvien_list';
-import NvkLichNhanVienThem from './pages/Nhanvien/nvk_lich_tuvan_nhanvien/nvk_lich_tuvan_nhanvien_them';
-import NvkLichNhanVienSua from './pages/Nhanvien/nvk_lich_tuvan_nhanvien/nvk_lich_tuvan_nhanvien_sua';
-import NnhSanPhamHinhAnhList from './pages/admin/nnh_sanpham_hinhanh/nnh_sanpham_hinhanh_list';
-import NnhSanPhamHinhAnhThem from './pages/admin/nnh_sanpham_hinhanh/nnh_sanpham_hinhanh_them';
-import NnhSanPhamHinhAnhSua from './pages/admin/nnh_sanpham_hinhanh/nnh_sanpham_hinhanh_sua';
-import NnhUserVoucherList from './pages/admin/nnh_user_voucher/nnh_user_voucher_list';
-import NnhUserVoucherThem from './pages/admin/nnh_user_voucher/nnh_user_voucher_them';
-import NnhUserVoucherSua from './pages/admin/nnh_user_voucher/nnh_user_voucher_sua';
-import NnhGioHangTamList from './pages/admin/nnh_giohang_tam/nnh_giohang_tam_list';
-import NnhGioHangTamThem from './pages/admin/nnh_giohang_tam/nnh_giohang_tam_them';
-import NnhGioHangTamSua from './pages/admin/nnh_giohang_tam/nnh_giohang_tam_sua';
+import NvkLichTuVanNhanVienList from './pages/Nhanvien/nvk_lich_tuvan_nhanvien/nvk_lich_tuvan_nhanvien_list';
+import NvkLichTuVanNhanVienThem from './pages/Nhanvien/nvk_lich_tuvan_nhanvien/nvk_lich_tuvan_nhanvien_them';
+import NvkLichTuVanNhanVienSua from './pages/Nhanvien/nvk_lich_tuvan_nhanvien/nvk_lich_tuvan_nhanvien_sua';
+
+function RoleBasedRoute({ adminElement: AdminElement, staffElement: StaffElement }) {
+  const { user } = useAuth();
+  const role = user?.role || 'user';
+  
+  if (role === 'nhanvien') {
+    return <StaffElement />;
+  }
+  return <AdminElement />;
+}
 
 export default function App() {
   return (
@@ -110,12 +145,13 @@ export default function App() {
             <Route path="lich-su-don-hang/:id" element={<NvtClientChiTietDonHang />} />
             <Route path="trang-ca-nhan" element={<NvtClientTrangCaNhan />} />
             <Route path="gio-hang" element={<NvtClientGioHang />} />
-            <Route path="lich-tuvan" element={<NvkClientTuVan />} />
-            <Route path="dich-vu-cho-thue" element={<NvkClientThue />} />
+            <Route path="voucher" element={<NvtClientVoucher />} />
+            <Route path="thue-thiet-bi" element={<NvkClientThue />} />
+            <Route path="tu-van" element={<NvkClientTuVan />} />
           </Route>
 
           {/* ADMIN ROUTES (Bảo vệ bởi ProtectedRoute) */}
-          {/* Khi gặp đường dẫn /admin, React Router sẽ dựng cái khung AdminLayout lên trước. */}
+          {/* Khi gặp đường dẫn /admin, React Router sẽ dựng cái khung LayoutSelector lên trước. */}
           <Route path="/admin" element={<ProtectedRoute><LayoutSelector /></ProtectedRoute>}>
             
             {/* Nếu chỉ gõ /admin, tự động chuyển hướng sang /admin/dashboard */}
@@ -163,28 +199,28 @@ export default function App() {
             <Route path="voucher"             element={<NnhVoucherList />} />
             <Route path="voucher/them"        element={<NnhVoucherThem />} />
 
-            <Route path="sanpham-thue" element={<NvkThueSanPhamList />} />
-            <Route path="sanpham-thue/them" element={<NvkThueSanPhamThem />} />
-            <Route path="sanpham-thue/edit/:id" element={<NvkThueSanPhamSua />} />
-            <Route path="donhang-thue" element={<NvkThueDonHangList />} />
-            <Route path="donhang-thue/them" element={<NvkThueDonHangThem />} />
-            <Route path="donhang-thue/edit/:id" element={<NvkThueDonHangSua />} />
-            <Route path="chitiet-thue" element={<NvkThueChiTietList />} />
-            <Route path="chitiet-thue/them" element={<NvkThueChiTietThem />} />
-            <Route path="chitiet-thue/edit/:id" element={<NvkThueChiTietSua />} />
-            <Route path="lichsu-thue" element={<NvkThueLichSuList />} />
-            <Route path="lichsu-thue/them" element={<NvkThueLichSuThem />} />
-            <Route path="lichsu-thue/edit/:id" element={<NvkThueLichSuSua />} />
+            <Route path="sanpham-thue" element={<RoleBasedRoute adminElement={NnhThueSanPhamList} staffElement={NvkThueSanPhamList} />} />
+            <Route path="sanpham-thue/them" element={<RoleBasedRoute adminElement={NnhThueSanPhamThem} staffElement={NvkThueSanPhamThem} />} />
+            <Route path="sanpham-thue/edit/:id" element={<RoleBasedRoute adminElement={NnhThueSanPhamSua} staffElement={NvkThueSanPhamSua} />} />
+            <Route path="donhang-thue" element={<RoleBasedRoute adminElement={NnhThueDonHangList} staffElement={NvkThueDonHangList} />} />
+            <Route path="donhang-thue/them" element={<RoleBasedRoute adminElement={NnhThueDonHangThem} staffElement={NvkThueDonHangThem} />} />
+            <Route path="donhang-thue/edit/:id" element={<RoleBasedRoute adminElement={NnhThueDonHangSua} staffElement={NvkThueDonHangSua} />} />
+            <Route path="chitiet-thue" element={<RoleBasedRoute adminElement={NnhThueChiTietList} staffElement={NvkThueChiTietList} />} />
+            <Route path="chitiet-thue/them" element={<RoleBasedRoute adminElement={NnhThueChiTietThem} staffElement={NvkThueChiTietThem} />} />
+            <Route path="chitiet-thue/edit/:id" element={<RoleBasedRoute adminElement={NnhThueChiTietSua} staffElement={NvkThueChiTietSua} />} />
+            <Route path="lichsu-thue" element={<RoleBasedRoute adminElement={NnhThueLichSuList} staffElement={NvkThueLichSuList} />} />
+            <Route path="lichsu-thue/them" element={<RoleBasedRoute adminElement={NnhThueLichSuThem} staffElement={NvkThueLichSuThem} />} />
+            <Route path="lichsu-thue/edit/:id" element={<RoleBasedRoute adminElement={NnhThueLichSuSua} staffElement={NvkThueLichSuSua} />} />
 
-            <Route path="dichvu-tuvan" element={<NvkDichVuTuVanList />} />
-            <Route path="dichvu-tuvan/them" element={<NvkDichVuTuVanThem />} />
-            <Route path="dichvu-tuvan/edit/:id" element={<NvkDichVuTuVanSua />} />
-            <Route path="lich-tuvan" element={<NvkLichTuVanList />} />
-            <Route path="lich-tuvan/them" element={<NvkLichTuVanThem />} />
-            <Route path="lich-tuvan/edit/:id" element={<NvkLichTuVanSua />} />
-            <Route path="lich-nhanvien" element={<NvkLichNhanVienList />} />
-            <Route path="lich-nhanvien/them" element={<NvkLichNhanVienThem />} />
-            <Route path="lich-nhanvien/edit/:id" element={<NvkLichNhanVienSua />} />
+            <Route path="dichvu-tuvan" element={<RoleBasedRoute adminElement={NnhDichVuTuVanList} staffElement={NvkDichVuTuVanList} />} />
+            <Route path="dichvu-tuvan/them" element={<RoleBasedRoute adminElement={NnhDichVuTuVanThem} staffElement={NvkDichVuTuVanThem} />} />
+            <Route path="dichvu-tuvan/edit/:id" element={<RoleBasedRoute adminElement={NnhDichVuTuVanSua} staffElement={NvkDichVuTuVanSua} />} />
+            <Route path="lich-tuvan" element={<RoleBasedRoute adminElement={NnhLichTuVanList} staffElement={NvkLichTuVanList} />} />
+            <Route path="lich-tuvan/them" element={<RoleBasedRoute adminElement={NnhLichTuVanThem} staffElement={NvkLichTuVanThem} />} />
+            <Route path="lich-tuvan/edit/:id" element={<RoleBasedRoute adminElement={NnhLichTuVanSua} staffElement={NvkLichTuVanSua} />} />
+            <Route path="lich-nhanvien" element={<RoleBasedRoute adminElement={NnhLichNhanVienList} staffElement={NvkLichTuVanNhanVienList} />} />
+            <Route path="lich-nhanvien/them" element={<RoleBasedRoute adminElement={NnhLichNhanVienThem} staffElement={NvkLichTuVanNhanVienThem} />} />
+            <Route path="lich-nhanvien/edit/:id" element={<RoleBasedRoute adminElement={NnhLichNhanVienSua} staffElement={NvkLichTuVanNhanVienSua} />} />
             <Route path="sanpham-hinhanh" element={<NnhSanPhamHinhAnhList />} />
             <Route path="sanpham-hinhanh/them" element={<NnhSanPhamHinhAnhThem />} />
             <Route path="sanpham-hinhanh/edit/:id" element={<NnhSanPhamHinhAnhSua />} />

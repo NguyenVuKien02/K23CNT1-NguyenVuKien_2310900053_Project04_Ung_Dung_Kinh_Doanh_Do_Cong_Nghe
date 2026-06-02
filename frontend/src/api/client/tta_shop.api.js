@@ -28,16 +28,31 @@ export const shopApi = {
   checkCanReview: (ma_sp) => axios.get(`/api/client/tta_danhgia/check/${ma_sp}`),
   submitReview: (data) => axios.post('/api/client/tta_danhgia', data),
 
-  // Tư vấn
-  getDichVuTuVan: () => axios.get('/api/client/tta_dichvu_tuvan'),
-  getStaffList: () => axios.get('/api/client/tta_users_nhanvien'),
-  getLichTuVan: () => axios.get('/api/client/tta_lich_tuvan'),
-  bookLichTuVan: (data) => axios.post('/api/client/tta_lich_tuvan', data),
-  cancelLichTuVan: (data) => axios.put('/api/client/tta_lich_tuvan', data),
+  // Voucher / Khuyến mãi
+  getPublicVouchers: () => axios.get('/api/client/tta_voucher/public'),
+  claimVoucher: (data) => axios.post('/api/client/tta_voucher/claim', data),
+  getMyVouchers: () => axios.get('/api/client/tta_voucher/my-vouchers'),
 
-  // Cho thuê
+  // Hồ sơ cá nhân / Profile
+  getProfile: () => axios.get('/api/client/profile'),
+  updateProfile: (data) => axios.put('/api/client/profile', data),
+  changePassword: (data) => axios.put('/api/client/profile/change-password', data),
+  uploadAvatar: (formData) => axios.post('/api/client/upload', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  }),
+
+  // Dịch vụ cho thuê (Rental client APIs)
   getSanPhamThue: () => axios.get('/api/client/tta_sanpham_thue'),
   getDonHangThue: () => axios.get('/api/client/tta_donhang_thue'),
   createDonHangThue: (data) => axios.post('/api/client/tta_donhang_thue', data),
   cancelDonHangThue: (id) => axios.put(`/api/client/tta_donhang_thue/cancel/${id}`),
+
+  // Dịch vụ tư vấn (Consulting client APIs)
+  getDichVuTuVan: () => axios.get('/api/client/tta_dichvu_tuvan'),
+  getStaffList: () => axios.get('/api/client/tta_staff'),
+  getLichTuVan: () => axios.get('/api/client/tta_lich_tuvan'),
+  bookLichTuVan: (data) => axios.post('/api/client/tta_lich_tuvan', data),
+  cancelLichTuVan: (data) => axios.put('/api/client/tta_lich_tuvan/cancel', data),
 };

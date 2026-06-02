@@ -3,12 +3,31 @@ from flask_cors import CORS
 from flask_restful import Api
 from app.core.config import get_config
 from app.db.connection import engine
+from flask.json.provider import DefaultJSONProvider
+from decimal import Decimal
+
+class CustomJSONProvider(DefaultJSONProvider):
+    def default(self, obj):
+        if isinstance(obj, Decimal):
+            return float(obj)
+        return super().default(obj)
 
 def create_app(config_name=None):
     app = Flask(__name__, static_folder='../../static', static_url_path='/static')
+    app.json_provider_class = CustomJSONProvider
+    app.json = CustomJSONProvider(app)
 
     # Initialize Flask-RESTful
     api = Api(app, catch_all_404s=True)
+
+    from flask import make_response
+    from flask.json import dumps
+
+    @api.representation('application/json')
+    def output_json(data, code, headers=None):
+        resp = make_response(dumps(data), code)
+        resp.headers.extend(headers or {})
+        return resp
 
     # Load configuration
     config = get_config(config_name)
@@ -32,6 +51,9 @@ def create_app(config_name=None):
     @app.route("/api/health")
     def health():
         return {"status": "ok", "message": "Backend standardized structure with Flask-RESTful and SQLAlchemy Core is fully operational!"}
+
+    from app.utils.tta_payment_cron import start_payment_cron
+    start_payment_cron(app)
 
     return app
 
@@ -122,29 +144,29 @@ def register_resources(api):
     api.add_resource(VoucherResource, '/api/tta_voucher/<int:id>')
 
 
-    # Thue resources (Nhanvien managed)
-    from app.modules.Nhanvien.nvk_sanpham_thue.nvk_sanpham_thue_resource import SanPhamThueListResource, SanPhamThueResource
+    # Thue resources
+    from app.modules.admin.tta_sanpham_thue.tta_sanpham_thue_resource import SanPhamThueListResource, SanPhamThueResource
     api.add_resource(SanPhamThueListResource, '/api/tta_sanpham_thue')
     api.add_resource(SanPhamThueResource, '/api/tta_sanpham_thue/<int:id>')
-    from app.modules.Nhanvien.nvk_donhang_thue.nvk_donhang_thue_resource import DonHangThueListResource, DonHangThueResource
+    from app.modules.admin.tta_donhang_thue.tta_donhang_thue_resource import DonHangThueListResource, DonHangThueResource
     api.add_resource(DonHangThueListResource, '/api/tta_donhang_thue')
     api.add_resource(DonHangThueResource, '/api/tta_donhang_thue/<int:id>')
-    from app.modules.Nhanvien.nvk_chitiet_donhang_thue.nvk_chitiet_donhang_thue_resource import ChiTietDonHangThueListResource, ChiTietDonHangThueResource
+    from app.modules.admin.tta_chitiet_donhang_thue.tta_chitiet_donhang_thue_resource import ChiTietDonHangThueListResource, ChiTietDonHangThueResource
     api.add_resource(ChiTietDonHangThueListResource, '/api/tta_chitiet_donhang_thue')
     api.add_resource(ChiTietDonHangThueResource, '/api/tta_chitiet_donhang_thue/<int:id>')
-    from app.modules.Nhanvien.nvk_lich_su_thue.nvk_lich_su_thue_resource import LichSuThueListResource, LichSuThueResource
+    from app.modules.admin.tta_lich_su_thue.tta_lich_su_thue_resource import LichSuThueListResource, LichSuThueResource
     api.add_resource(LichSuThueListResource, '/api/tta_lich_su_thue')
     api.add_resource(LichSuThueResource, '/api/tta_lich_su_thue/<int:id>')
 
 
-    # Rest modules resources (Nhanvien managed)
-    from app.modules.Nhanvien.nvk_dichvu_tuvan.nvk_dichvu_tuvan_resource import DichVuTuVanListResource, DichVuTuVanResource
+    # Rest modules resources
+    from app.modules.admin.tta_dichvu_tuvan.tta_dichvu_tuvan_resource import DichVuTuVanListResource, DichVuTuVanResource
     api.add_resource(DichVuTuVanListResource, '/api/tta_dichvu_tuvan')
     api.add_resource(DichVuTuVanResource, '/api/tta_dichvu_tuvan/<int:id>')
-    from app.modules.Nhanvien.nvk_lich_tuvan.nvk_lich_tuvan_resource import LichTuVanListResource, LichTuVanResource
+    from app.modules.admin.tta_lich_tuvan.tta_lich_tuvan_resource import LichTuVanListResource, LichTuVanResource
     api.add_resource(LichTuVanListResource, '/api/tta_lich_tuvan')
     api.add_resource(LichTuVanResource, '/api/tta_lich_tuvan/<int:id>')
-    from app.modules.Nhanvien.nvk_nhanvien.nvk_nhanvien_resource import LichTuVanNhanVienListResource, LichTuVanNhanVienResource
+    from app.modules.admin.tta_lich_tuvan_nhanvien.tta_lich_tuvan_nhanvien_resource import LichTuVanNhanVienListResource, LichTuVanNhanVienResource
     api.add_resource(LichTuVanNhanVienListResource, '/api/tta_lich_tuvan_nhanvien')
     api.add_resource(LichTuVanNhanVienResource, '/api/tta_lich_tuvan_nhanvien/<int:id>')
     from app.modules.admin.tta_sanpham_hinhanh.tta_sanpham_hinhanh_resource import SanPhamHinhAnhListResource, SanPhamHinhAnhResource
@@ -176,6 +198,19 @@ def register_resources(api):
     from app.modules.client.tta_donhang.tta_donhang_resource import ClientDonHangListResource, ClientDonHangResource, ClientDonHangCancelResource
     from app.modules.client.tta_giohang.tta_giohang_resource import ClientGioHangListResource, ClientGioHangResource
     from app.modules.client.tta_danhgia.tta_danhgia_resource import ClientReviewListResource, ClientReviewCheckResource, ClientReviewCreateResource
+    from app.modules.client.tta_voucher.tta_voucher_resource import ClientVoucherPublicResource, ClientVoucherClaimResource, ClientVoucherMyResource
+    from app.modules.client.tta_profile.tta_profile_resource import ClientProfileResource, ClientChangePasswordResource, ClientUploadResource
+    from app.modules.client.tta_thue.tta_thue_resource import (
+        ClientSanPhamThueListResource,
+        ClientDonHangThueListResource,
+        ClientDonHangThueCancelResource
+    )
+    from app.modules.client.tta_tuvan.tta_tuvan_resource import (
+        ClientDichVuTuVanListResource,
+        ClientStaffListResource,
+        ClientLichTuVanListResource,
+        ClientLichTuVanCancelResource
+    )
 
     api.add_resource(ClientSanPhamListResource, '/api/client/tta_sanpham')
     api.add_resource(ClientSanPhamResource, '/api/client/tta_sanpham/<int:ma>')
@@ -189,19 +224,68 @@ def register_resources(api):
     api.add_resource(ClientReviewListResource, '/api/client/tta_danhgia/<int:ma_sp>')
     api.add_resource(ClientReviewCheckResource, '/api/client/tta_danhgia/check/<int:ma_sp>')
     api.add_resource(ClientReviewCreateResource, '/api/client/tta_danhgia')
+    api.add_resource(ClientVoucherPublicResource, '/api/client/tta_voucher/public')
+    api.add_resource(ClientVoucherClaimResource, '/api/client/tta_voucher/claim')
+    api.add_resource(ClientVoucherMyResource, '/api/client/tta_voucher/my-vouchers')
+    api.add_resource(ClientProfileResource, '/api/client/profile')
+    api.add_resource(ClientChangePasswordResource, '/api/client/profile/change-password')
+    api.add_resource(ClientUploadResource, '/api/client/upload')
+    api.add_resource(ClientSanPhamThueListResource, '/api/client/tta_sanpham_thue')
+    api.add_resource(ClientDonHangThueListResource, '/api/client/tta_donhang_thue')
+    api.add_resource(ClientDonHangThueCancelResource, '/api/client/tta_donhang_thue/cancel/<int:id>')
+    api.add_resource(ClientDichVuTuVanListResource, '/api/client/tta_dichvu_tuvan')
+    api.add_resource(ClientStaffListResource, '/api/client/tta_staff')
+    api.add_resource(ClientLichTuVanListResource, '/api/client/tta_lich_tuvan')
+    api.add_resource(ClientLichTuVanCancelResource, '/api/client/tta_lich_tuvan/cancel')
 
-    # Client tuvan resources
-    from app.modules.client.nvk_tuvan.nvk_client_tuvan_resource import (
-        NvkClientDichVuTuVanResource, NvkClientStaffListResource, NvkClientLichTuVanResource
-    )
-    api.add_resource(NvkClientDichVuTuVanResource, '/api/client/tta_dichvu_tuvan')
-    api.add_resource(NvkClientStaffListResource, '/api/client/tta_users_nhanvien')
-    api.add_resource(NvkClientLichTuVanResource, '/api/client/tta_lich_tuvan')
 
-    # Client rental resources
-    from app.modules.client.nvk_thue.nvk_client_thue_resource import (
-        NvkClientSanPhamThueListResource, NvkClientDonHangThueListResource, NvkClientDonHangThueCancelResource
+    # Nhanvien (Staff) resources
+    from app.modules.Nhanvien.nvk_sanpham_thue.nvk_sanpham_thue_resource import (
+        SanPhamThueListResource as StaffSanPhamThueListResource,
+        SanPhamThueResource as StaffSanPhamThueResource
     )
-    api.add_resource(NvkClientSanPhamThueListResource, '/api/client/tta_sanpham_thue')
-    api.add_resource(NvkClientDonHangThueListResource, '/api/client/tta_donhang_thue')
-    api.add_resource(NvkClientDonHangThueCancelResource, '/api/client/tta_donhang_thue/cancel/<int:id>')
+    api.add_resource(StaffSanPhamThueListResource, '/api/nvk_sanpham_thue', endpoint='staff_sanpham_thue_list')
+    api.add_resource(StaffSanPhamThueResource, '/api/nvk_sanpham_thue/<int:id>', endpoint='staff_sanpham_thue_detail')
+
+    from app.modules.Nhanvien.nvk_donhang_thue.nvk_donhang_thue_resource import (
+        DonHangThueListResource as StaffDonHangThueListResource,
+        DonHangThueResource as StaffDonHangThueResource
+    )
+    api.add_resource(StaffDonHangThueListResource, '/api/nvk_donhang_thue', endpoint='staff_donhang_thue_list')
+    api.add_resource(StaffDonHangThueResource, '/api/nvk_donhang_thue/<int:id>', endpoint='staff_donhang_thue_detail')
+
+    from app.modules.Nhanvien.nvk_chitiet_donhang_thue.nvk_chitiet_donhang_thue_resource import (
+        ChiTietDonHangThueListResource as StaffChiTietDonHangThueListResource,
+        ChiTietDonHangThueResource as StaffChiTietDonHangThueResource
+    )
+    api.add_resource(StaffChiTietDonHangThueListResource, '/api/nvk_chitiet_donhang_thue', endpoint='staff_chitiet_donhang_thue_list')
+    api.add_resource(StaffChiTietDonHangThueResource, '/api/nvk_chitiet_donhang_thue/<int:id>', endpoint='staff_chitiet_donhang_thue_detail')
+
+    from app.modules.Nhanvien.nvk_lich_su_thue.nvk_lich_su_thue_resource import (
+        LichSuThueListResource as StaffLichSuThueListResource,
+        LichSuThueResource as StaffLichSuThueResource
+    )
+    api.add_resource(StaffLichSuThueListResource, '/api/nvk_lich_su_thue', endpoint='staff_lich_su_thue_list')
+    api.add_resource(StaffLichSuThueResource, '/api/nvk_lich_su_thue/<int:id>', endpoint='staff_lich_su_thue_detail')
+
+    from app.modules.Nhanvien.nvk_dichvu_tuvan.nvk_dichvu_tuvan_resource import (
+        DichVuTuVanListResource as StaffDichVuTuVanListResource,
+        DichVuTuVanResource as StaffDichVuTuVanResource
+    )
+    api.add_resource(StaffDichVuTuVanListResource, '/api/nvk_dichvu_tuvan', endpoint='staff_dichvu_tuvan_list')
+    api.add_resource(StaffDichVuTuVanResource, '/api/nvk_dichvu_tuvan/<int:id>', endpoint='staff_dichvu_tuvan_detail')
+
+    from app.modules.Nhanvien.nvk_lich_tuvan.nvk_lich_tuvan_resource import (
+        LichTuVanListResource as StaffLichTuVanListResource,
+        LichTuVanResource as StaffLichTuVanResource
+    )
+    api.add_resource(StaffLichTuVanListResource, '/api/nvk_lich_tuvan', endpoint='staff_lich_tuvan_list')
+    api.add_resource(StaffLichTuVanResource, '/api/nvk_lich_tuvan/<int:id>', endpoint='staff_lich_tuvan_detail')
+
+    from app.modules.Nhanvien.nvk_nhanvien.nvk_nhanvien_resource import (
+        LichTuVanNhanVienListResource as StaffLichTuVanNhanVienListResource,
+        LichTuVanNhanVienResource as StaffLichTuVanNhanVienResource
+    )
+    api.add_resource(StaffLichTuVanNhanVienListResource, '/api/nvk_nhanvien', endpoint='staff_lich_tuvan_nhanvien_list')
+    api.add_resource(StaffLichTuVanNhanVienResource, '/api/nvk_nhanvien/<int:id>', endpoint='staff_lich_tuvan_nhanvien_detail')
+

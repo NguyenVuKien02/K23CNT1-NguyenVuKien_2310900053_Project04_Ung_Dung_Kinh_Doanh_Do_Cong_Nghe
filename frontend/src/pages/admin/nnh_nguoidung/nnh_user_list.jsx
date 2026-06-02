@@ -93,7 +93,7 @@ export default function TtaUserList() {
                       u.VaiTro === 'admin' 
                         ? 'bg-blue-600/10 text-blue-400 border-blue-600/20' 
                         : u.VaiTro === 'nhanvien'
-                          ? 'bg-emerald-600/10 text-emerald-400 border-emerald-600/20'
+                          ? 'bg-purple-600/10 text-purple-400 border-purple-600/20'
                           : 'bg-slate-800 text-slate-400 border-slate-700'
                     }`}>
                       {u.VaiTro === 'admin' ? 'Quản trị viên' : u.VaiTro === 'nhanvien' ? 'Nhân viên' : 'Khách hàng'}

@@ -19,6 +19,15 @@ export default function NvtClientDatHang() {
     return !isNaN(qty) && qty > 0 ? qty : 1;
   });
 
+  const [vouchers, setVouchers] = useState([]);
+  const [selectedVoucher, setSelectedVoucher] = useState(null);
+  const [discount, setDiscount] = useState(0);
+
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [placedOrderId, setPlacedOrderId] = useState(null);
+  const [finalTotal, setFinalTotal] = useState(0);
+  const [paymentDetected, setPaymentDetected] = useState(false);
+
   const cartItems = location.state?.items || [];
   const isFromCart = ma === 'cart' || ma === 'gio-hang';
 
@@ -31,6 +40,11 @@ export default function NvtClientDatHang() {
     GhiChu: '',
     PhuongThucThanhToan: 'COD'
   });
+
+  const priceSale = product ? (product.GiaBan || product.Gia || 15000000) : 0;
+  const totalPrice = isFromCart
+    ? cartItems.reduce((sum, item) => sum + item.GiaBan * item.SoLuong, 0)
+    : priceSale * quantity;
 
   const getImageUrl = (path) => {
     if (!path) return 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?q=80&w=600&auto=format&fit=crop';
@@ -62,6 +76,77 @@ export default function NvtClientDatHang() {
     };
     fetchProduct();
   }, [ma, isFromCart]);
+
+  // Lấy danh sách voucher đã nhận chưa dùng
+  useEffect(() => {
+    if (!user) return;
+    const fetchUserVouchers = async () => {
+      try {
+        const res = await shopApi.getMyVouchers();
+        if (res.data?.data) {
+          const unused = res.data.data.filter(v => !v.IsUsed);
+          setVouchers(unused);
+        }
+      } catch (err) {
+        console.error("Lỗi lấy ví voucher:", err);
+      }
+    };
+    fetchUserVouchers();
+  }, [user]);
+
+  // Tính toán số tiền được giảm giá
+  useEffect(() => {
+    if (!selectedVoucher) {
+      setDiscount(0);
+      return;
+    }
+    
+    // Kiểm tra xem đơn hàng có thỏa mãn điều kiện tối thiểu không
+    if (totalPrice < selectedVoucher.MinOrderValue) {
+      alert(`Đơn hàng chưa đạt giá trị tối thiểu ${formatPrice(selectedVoucher.MinOrderValue)} để áp dụng mã này.`);
+      setSelectedVoucher(null);
+      setDiscount(0);
+      return;
+    }
+
+    if (selectedVoucher.DiscountType === 'percent') {
+      let calcDiscount = (totalPrice * selectedVoucher.DiscountValue) / 100;
+      if (selectedVoucher.MaxDiscount > 0 && calcDiscount > selectedVoucher.MaxDiscount) {
+        calcDiscount = selectedVoucher.MaxDiscount;
+      }
+      setDiscount(calcDiscount);
+    } else {
+      let calcDiscount = selectedVoucher.DiscountValue;
+      if (calcDiscount > totalPrice) {
+        calcDiscount = totalPrice;
+      }
+      setDiscount(calcDiscount);
+    }
+  }, [selectedVoucher, totalPrice]);
+
+  // Theo dõi và kiểm tra trạng thái thanh toán online tự động
+  useEffect(() => {
+    if (!showPaymentModal || !placedOrderId || paymentDetected) return;
+
+    let intervalId = setInterval(async () => {
+      try {
+        const res = await shopApi.getOrder(placedOrderId);
+        if (res.data?.data?.TrangThaiThanhToan === 'Paid') {
+          setPaymentDetected(true);
+          clearInterval(intervalId);
+          setTimeout(() => {
+            setShowPaymentModal(false);
+            alert("Thanh toán thành công! Cảm ơn bạn đã mua hàng tại Zenith Store.");
+            navigate('/lich-su-don-hang');
+          }, 3000);
+        }
+      } catch (err) {
+        console.error("Lỗi kiểm tra trạng thái thanh toán:", err);
+      }
+    }, 3000);
+
+    return () => clearInterval(intervalId);
+  }, [showPaymentModal, placedOrderId, paymentDetected]);
 
   // Tự động điền email của người dùng đã đăng nhập nếu có
   useEffect(() => {
@@ -134,11 +219,6 @@ export default function NvtClientDatHang() {
     );
   }
 
-  const priceSale = product ? (product.GiaBan || product.Gia || 15000000) : 0;
-  const totalPrice = isFromCart
-    ? cartItems.reduce((sum, item) => sum + item.GiaBan * item.SoLuong, 0)
-    : priceSale * quantity;
-
   const handleQuantityChange = (val) => {
     const newQty = quantity + val;
     if (newQty < 1) return;
@@ -162,16 +242,18 @@ export default function NvtClientDatHang() {
     }
 
     setSubmitting(true);
+    const orderTotalAmount = totalPrice - discount;
     try {
       const orderPayload = {
         HoTenNguoiNhan: formData.HoTenNguoiNhan,
         SoDienThoaiNguoiNhan: formData.SoDienThoaiNguoiNhan,
         DiaChiNguoiNhan: formData.DiaChiNguoiNhan,
         EmailNguoiNhan: formData.EmailNguoiNhan,
-        TongTien: totalPrice,
+        TongTien: orderTotalAmount,
         GhiChu: formData.GhiChu,
         PhuongThucThanhToan: formData.PhuongThucThanhToan,
-        TrangThaiThanhToan: formData.PhuongThucThanhToan === 'Bank Transfer' ? 'Paid' : 'Unpaid',
+        TrangThaiThanhToan: 'Unpaid',
+        VoucherId: selectedVoucher ? selectedVoucher.VoucherId : null,
         items: isFromCart
           ? cartItems.map(item => ({
               MaSanPham: item.MaSanPham,
@@ -186,9 +268,19 @@ export default function NvtClientDatHang() {
       };
 
       const res = await shopApi.placeOrder(orderPayload);
-      alert("Đặt hàng thành công! Cảm ơn bạn đã mua hàng tại Zenith Store.");
+      const newOrderId = res.data?.data?.id;
+
       window.dispatchEvent(new Event('cart-updated')); // Cập nhật lại badge giỏ hàng
-      navigate('/lich-su-don-hang'); // Quay về trang lịch sử đơn hàng
+
+      if (formData.PhuongThucThanhToan === 'Bank Transfer') {
+        setPlacedOrderId(newOrderId);
+        setFinalTotal(orderTotalAmount);
+        setPaymentDetected(false);
+        setShowPaymentModal(true);
+      } else {
+        alert("Đặt hàng thành công! Cảm ơn bạn đã mua hàng tại Zenith Store.");
+        navigate('/lich-su-don-hang'); // Quay về trang lịch sử đơn hàng
+      }
     } catch (err) {
       console.error("Lỗi đặt hàng:", err);
       alert("Đặt hàng thất bại: " + (err.response?.data?.message || err.message));
@@ -316,9 +408,8 @@ export default function NvtClientDatHang() {
           {formData.PhuongThucThanhToan === 'Bank Transfer' && (
             <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 flex flex-col md:flex-row items-center gap-6 mt-4">
               <div className="w-32 h-32 bg-white border border-slate-200 rounded-xl p-2 flex items-center justify-center shrink-0 shadow-sm">
-                {/* QR code demo */}
                 <img 
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=ZenithStoreTransfer_${ma}`} 
+                  src={`https://img.vietqr.io/image/MB-0345862097-vietqr60s.png?amount=${totalPrice - discount}&addInfo=DH_Zenith&accountName=TRAN%20TIEN%20ANH`} 
                   alt="QR Code thanh toan" 
                   className="w-full h-full object-contain"
                 />
@@ -326,10 +417,10 @@ export default function NvtClientDatHang() {
               <div className="space-y-1 text-center md:text-left">
                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wide">Thông tin tài khoản</p>
                 <p className="text-sm font-bold text-slate-800">NGÂN HÀNG QUÂN ĐỘI (MB BANK)</p>
-                <p className="text-sm font-semibold text-slate-600">Số tài khoản: <span className="font-bold text-purple-600">2310900005</span></p>
+                <p className="text-sm font-semibold text-slate-600">Số tài khoản: <span className="font-bold text-purple-600">0345862097</span></p>
                 <p className="text-sm font-semibold text-slate-600">Chủ tài khoản: <span className="font-bold text-slate-800">TRAN TIEN ANH</span></p>
                 <p className="text-xs text-rose-500 font-medium italic mt-2">
-                  * Vui lòng thanh toán và chụp lại bill giao dịch trước khi hoàn tất đặt hàng.
+                  * Vui lòng thanh toán trực tiếp qua mã QR trên. Hệ thống sẽ tự động quét giao dịch và kích hoạt đơn hàng sau khi chuyển khoản thành công.
                 </p>
               </div>
             </div>
@@ -439,7 +530,61 @@ export default function NvtClientDatHang() {
             </div>
           )}
 
-          <div className="space-y-3 pt-2">
+          {/* PHẦN CHỌN VOUCHER */}
+          <div className="bg-purple-50/40 border border-purple-100/50 rounded-2xl p-4 space-y-3 mt-4">
+            <div className="flex items-center gap-2 text-purple-950 font-bold text-sm font-['Space_Grotesk']">
+              <span className="material-symbols-outlined text-purple-600 text-lg">local_activity</span>
+              Zenith Voucher
+            </div>
+            
+            {vouchers.length === 0 ? (
+              <p className="text-xs text-slate-400 italic">Bạn không có mã giảm giá nào khả dụng.</p>
+            ) : (
+              <div className="space-y-2">
+                <select
+                  value={selectedVoucher ? selectedVoucher.VoucherId : ''}
+                  onChange={(e) => {
+                    const vId = parseInt(e.target.value);
+                    const found = vouchers.find(v => v.VoucherId === vId);
+                    setSelectedVoucher(found || null);
+                  }}
+                  className="w-full px-3 py-2 bg-white border border-purple-200 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:border-purple-500"
+                >
+                  <option value="">-- Chọn mã giảm giá của bạn --</option>
+                  {vouchers.map((v) => {
+                    const isApplicable = totalPrice >= v.MinOrderValue;
+                    return (
+                      <option key={v.VoucherId} value={v.VoucherId} disabled={!isApplicable}>
+                        {v.Code} - {v.DiscountType === 'percent' ? `Giảm ${v.DiscountValue}%` : `Giảm ${formatPrice(v.DiscountValue)}`} 
+                        {!isApplicable ? ` (Đơn tối thiểu ${formatPrice(v.MinOrderValue)})` : ''}
+                      </option>
+                    );
+                  })}
+                </select>
+                
+                {selectedVoucher && (
+                  <div className="p-2.5 bg-white border border-purple-100 rounded-xl flex items-start gap-2 shadow-inner">
+                    <span className="material-symbols-outlined text-purple-600 text-sm mt-0.5">verified</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-purple-700 truncate">{selectedVoucher.Name}</p>
+                      <p className="text-[10px] text-slate-400 leading-relaxed">
+                        Đã áp dụng mã <span className="font-bold text-slate-800">{selectedVoucher.Code}</span>.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedVoucher(null)}
+                      className="text-xs font-bold text-rose-500 hover:text-rose-750 cursor-pointer"
+                    >
+                      Xóa
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-3 pt-4 border-t border-slate-100 mt-4">
             {!isFromCart ? (
               <>
                 <div className="flex items-center justify-between text-sm">
@@ -461,6 +606,16 @@ export default function NvtClientDatHang() {
               <span className="text-slate-500">Phí giao hàng</span>
               <span className="text-emerald-600 font-bold">Miễn phí</span>
             </div>
+
+            {discount > 0 && (
+              <div className="flex items-center justify-between text-sm text-purple-700 font-bold bg-purple-50/50 p-2.5 rounded-xl border border-purple-100/50">
+                <span className="flex items-center gap-1.5 font-['Space_Grotesk']">
+                  <span className="material-symbols-outlined text-sm">local_activity</span>
+                  Giảm giá voucher
+                </span>
+                <span>-{formatPrice(discount)}</span>
+              </div>
+            )}
             
             <div className="border-t border-dashed border-slate-200 pt-4 flex items-center justify-between">
               <div>
@@ -468,12 +623,88 @@ export default function NvtClientDatHang() {
                 <p className="text-[10px] text-slate-400">Đã bao gồm VAT nếu có</p>
               </div>
               <span className="text-xl font-extrabold text-purple-600 font-['Space_Grotesk']">
-                {formatPrice(totalPrice)}
+                {formatPrice(totalPrice - discount)}
               </span>
             </div>
           </div>
         </div>
       </div>
+
+      {/* MODAL THANH TOÁN ONLINE (MB BANK VIETQR) */}
+      {showPaymentModal && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[999] flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl border border-purple-100 flex flex-col items-center gap-6 relative overflow-hidden animate-[fadeIn_0.3s_ease-out]">
+            {/* Gradient glow */}
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl -z-10" />
+
+            <div className="text-center">
+              <h3 className="text-xl font-extrabold text-slate-800 font-['Space_Grotesk']">Thanh Toán Chuyển Khoản</h3>
+              <p className="text-xs text-slate-400 font-semibold mt-1">Đơn hàng #{placedOrderId}</p>
+            </div>
+
+            {/* QR Code */}
+            <div className="w-52 h-52 bg-white border border-purple-100 rounded-2xl p-2.5 flex items-center justify-center shadow-lg shadow-purple-900/5 relative">
+              {paymentDetected && (
+                <div className="absolute inset-0 bg-emerald-500/90 flex flex-col items-center justify-center text-white rounded-2xl p-4 gap-2 animate-[scaleIn_0.3s_ease-out]">
+                  <span className="material-symbols-outlined text-5xl animate-bounce">check_circle</span>
+                  <p className="font-extrabold text-sm text-center">Đã nhận được thanh toán!</p>
+                  <p className="text-[10px] text-emerald-100 text-center">Đang hoàn tất đơn hàng...</p>
+                </div>
+              )}
+              <img
+                src={`https://img.vietqr.io/image/MB-0345862097-vietqr60s.png?amount=${finalTotal}&addInfo=DH${placedOrderId}&accountName=TRAN%20TIEN%20ANH`}
+                alt="VietQR MB Bank"
+                className="w-full h-full object-contain"
+              />
+            </div>
+
+            {/* Account Details */}
+            <div className="w-full bg-slate-50 border border-slate-100 rounded-2xl p-4 space-y-2 text-xs font-semibold text-slate-600">
+              <div className="flex justify-between">
+                <span>Ngân hàng</span>
+                <span className="font-extrabold text-slate-800">MB BANK</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Chủ tài khoản</span>
+                <span className="font-extrabold text-slate-800">TRAN TIEN ANH</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Số tài khoản</span>
+                <span className="font-extrabold text-purple-600">0345862097</span>
+              </div>
+              <div className="flex justify-between border-t border-slate-200/60 pt-2">
+                <span>Số tiền</span>
+                <span className="font-extrabold text-slate-900 text-sm">{formatPrice(finalTotal)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Nội dung chuyển khoản</span>
+                <span className="font-black text-rose-600 uppercase text-sm tracking-wider">DH{placedOrderId}</span>
+              </div>
+            </div>
+
+            {/* Polling Indicator */}
+            {!paymentDetected && (
+              <div className="flex items-center gap-2 text-xs font-bold text-purple-600 bg-purple-50 px-4 py-2.5 rounded-full border border-purple-100 animate-pulse">
+                <div className="w-2.5 h-2.5 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
+                <span>Đang chờ giao dịch (Tự động cập nhật)...</span>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2 w-full mt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPaymentModal(false);
+                  navigate('/lich-su-don-hang');
+                }}
+                className="w-full py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-purple-200 hover:scale-[1.01] active:scale-95 text-center cursor-pointer"
+              >
+                {paymentDetected ? "Xem Lịch Sử Đơn Hàng" : "Thanh Toán Sau (Xem Đơn Hàng)"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

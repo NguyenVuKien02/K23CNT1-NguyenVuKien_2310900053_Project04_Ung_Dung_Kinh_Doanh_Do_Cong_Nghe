@@ -118,7 +118,7 @@ export default function NhanvienLayout() {
           </button>
         </div>
       </aside>
-
+ 
       {/* TopNavBar */}
       <header className={`sticky top-0 z-40 flex justify-between items-center px-6 py-3 transition-all duration-300 ${sidebarOpen ? 'ml-64' : 'ml-0'} ${theme === 'light' ? 'bg-white/80 border-slate-200' : 'bg-slate-900/80 border-slate-800'} backdrop-blur-md border-b font-['Space_Grotesk'] antialiased`}>
         <div className="flex items-center gap-4">
@@ -150,7 +150,7 @@ export default function NhanvienLayout() {
                 {theme === 'dark' ? 'light_mode' : 'dark_mode'}
               </span>
             </button>
-
+ 
             <button className="hover:text-emerald-400 transition-colors relative">
               <span className="material-symbols-outlined">notifications</span>
               <span className="absolute top-0 right-0 w-2 h-2 bg-emerald-500 rounded-full border-2 border-slate-900"></span>
@@ -172,7 +172,7 @@ export default function NhanvienLayout() {
           </div>
         </div>
       </header>
-
+ 
       {/* Main Content Area */}
       <main className={`transition-all duration-300 ${sidebarOpen ? 'ml-64' : 'ml-0'} p-6`}>
         <div className="mb-6">

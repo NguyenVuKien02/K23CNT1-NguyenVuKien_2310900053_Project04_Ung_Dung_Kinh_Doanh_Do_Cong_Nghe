@@ -23,6 +23,8 @@ user = Table(
     Column('G5_IsDeleted', Integer, default=0),
     Column('G5_DeletedAt', DateTime),
     Column('G5_DeletedBy', Integer),
+    Column('G5_TenDangNhap', Unicode(100)),
+    Column('G5_GioiTinh', Unicode(20)),
 )
 
 # Table G5_danhmuc
@@ -217,6 +219,7 @@ donhang_thue = Table(
     Column('G5_DeletedAt', DateTime),
     Column('G5_DeletedBy', Integer),
 )
+
 
 # Table G5_chitiet_donhang_thue
 chitiet_donhang_thue = Table(
